@@ -540,11 +540,13 @@ class Simulation:
                     extra = self.poisson(rate * share * rng.uniform(0.9, 1.5) * overload)
                     rows += [self.pressure_task(emp, scenario, workdays, all_days) for _ in range(extra)]
         rows.sort(key=lambda row: row[3])
-        tasks = [(i + 1, *row) for i, row in enumerate(rows)]
+        tasks = [(i + 1, *row[:-1]) for i, row in enumerate(rows)]
+        original_due_by_task = {i + 1: row[-1] for i, row in enumerate(rows)}
         self.tables["tasks"] = tasks
-        self.build_task_changes(tasks)
+        self.build_task_changes(tasks, original_due_by_task)
 
     def task_row(self, emp, assigner, assigned, due, completed, priority, hours, effort_factor=1.0):
+        original_due = due
         if completed and completed > DATA_END:
             completed = None
         if completed:
@@ -558,7 +560,16 @@ class Simulation:
             late_factor = 1.18 if completed > due else 1.0
             actual_hours = round(clamp(self.rng.gauss(hours * effort_factor * late_factor, max(0.6, hours * 0.18)), 0.5, 99.0), 1)
         title = f"{self.rng.choice(TASK_ACTIONS[emp['dept']])}: {self.rng.choice(TASK_SUBJECTS)}"
-        return (title, emp["id"], assigner, assigned, due, completed, priority, hours, actual_hours, status)
+
+        # Rastgele veri akışını değiştirmeden, yıl içinde ayrılan çalışanın görevini
+        # son çalışma gününden sonrasına taşımayı önle.
+        employment_end = at(emp["end"], 23 * 60 + 59)
+        if due > employment_end:
+            due = employment_end
+        if completed and completed > employment_end:
+            completed, actual_hours, status = None, None, "cancelled"
+        return (title, emp["id"], assigner, assigned, due, completed, priority, hours, actual_hours, status,
+                original_due)
 
     def finish_within(self, assigned, due):
         """Dar süreli görevin süresi içinde bitiş anı."""
@@ -624,7 +635,7 @@ class Simulation:
         return self.task_row(emp, scenario["perpetrator"], assigned, due, completed, priority,
                              rng.choice([6, 8, 12, 16, 20]), 1.30)
 
-    def build_task_changes(self, tasks):
+    def build_task_changes(self, tasks, original_due_by_task):
         """Görev geçmişine hem sıradan revizyonlar hem hedefli son tarih baskısı ekler."""
         rng, rows = self.rng, []
         for task in tasks:
@@ -639,7 +650,10 @@ class Simulation:
                 ["deadline_shortened", "deadline_extended", "priority_increased", "reassigned"],
                 [0.58, 0.06, 0.31, 0.05] if targeted else [0.20, 0.43, 0.27, 0.10]
             )[0]
-            span_minutes = max(30, int((due_at - assigned_at).total_seconds() / 60))
+            # Son çalışma gününe kırpılan teslim tarihi rastgelelik akışını
+            # değiştirmesin; zaman seçiminin aralığı ilk üretilen tarihe dayanır.
+            original_due = original_due_by_task[task_id]
+            span_minutes = max(30, int((original_due - assigned_at).total_seconds() / 60))
             changed_at = assigned_at + dt.timedelta(minutes=rng.randint(15, max(15, int(span_minutes * 0.65))))
             if change_type == "deadline_shortened":
                 old_due = due_at + dt.timedelta(hours=rng.randint(12, 96))

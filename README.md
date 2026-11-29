@@ -164,6 +164,22 @@ Senaryodaki çalışanların bir kısmı şikâyette bulunur, anketlerde daha y�
 
 Aylık sorgularda ay, ayın ilk günü olarak yazılır (örnek: `2025-03-01`). `simulation_labels.period_month` ve `risk_assessments.period_month` aynı biçimdedir, böylece göstergeler etiketlerle doğrudan birleştirilir (örnek: sorgu C3).
 Sorgu C4, operasyonel tablolardan başlangıç modeli için tek satır/çalışan-ay biçiminde hazır bir özellik matrisi üretir.
+Yanıt veya performans kaydı bulunmayan aylarda sayısal alanlar sıfırla doldurulurken,
+bu sıfırın gerçek bir değer mi yoksa eksik kayıt mı olduğunu gösteren sayaç ve bayraklar da üretilir.
+
+## Önerilen veri akışı
+
+Okul projesi için ham ve işlenmiş veriler aynı MySQL veritabanında tutulabilir. Operasyonel
+tablolar ham katmandır; C4 sorgusunun çalışan-ay çıktısı işlenmiş özellik katmanıdır. Backend
+bu sorguyu çalıştırır, sonucu model koduna verir ve tahminleri `risk_assessments` tablosuna yazar.
+C4 eğitim ve değerlendirme sırasında etiket ve veri bölmesini de sonuçta taşır. Gerçek tahmin
+sorgusu aynı özellik hesaplarını kullanmalı, fakat `simulation_labels` ve `dataset_splits`
+tablolarına bağlanmamalıdır.
+
+SQL; aylık toplama, oran ve süre hesapları için kullanılır. Eksik değer stratejisi, ölçekleme,
+özellik seçimi, model eğitimi ve tahmin ise Python model hattında yapılır. Veri büyür veya aynı
+özellikler sık kullanılmaya başlanırsa C4 çıktısı `(employee_id, period_month)` anahtarlı ayrı bir
+özellik tablosunda saklanabilir; mevcut örnek veri büyüklüğünde sorgunun doğrudan çalıştırılması yeterlidir.
 
 ## Model için kullanım
 

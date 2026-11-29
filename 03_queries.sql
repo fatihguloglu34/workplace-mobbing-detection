@@ -382,9 +382,11 @@ JOIN (
 ) o ON o.employee_id = l.employee_id AND o.period_month = l.period_month
 GROUP BY l.is_mobbing;
 
--- C4. Başlangıç modeli için çalışan-ay özellik matrisi.
+-- C4. Başlangıç modelinin eğitimi ve değerlendirmesi için çalışan-ay özellik matrisi.
 -- simulation_* alanlarından yalnız hedef etiket ve veri bölmesi en sonda eklenir;
 -- bu ikisi özellik olarak modele verilmez.
+-- Gerçek tahminde aynı özellik CTE'leri kullanılır, ancak çalışan-ay tabanı operasyonel
+-- veriden kurulur; simulation_labels ve dataset_splits tablolarına bağlanılmaz.
 WITH
 mesai AS (
   SELECT employee_id,
@@ -399,8 +401,11 @@ mesai AS (
   SELECT employee_id,
          DATE_FORMAT(requested_at, '%Y-%m-01') AS period_month,
          COUNT(*) AS izin_talebi,
-         AVG(status = 'rejected') AS izin_ret_orani,
-         AVG(TIMESTAMPDIFF(HOUR, requested_at, decided_at)) AS izin_karar_saati
+         SUM(status <> 'pending') AS decided_leave_count,
+         SUM(status = 'pending') AS pending_leave_count,
+         AVG(CASE WHEN status <> 'pending' THEN status = 'rejected' END) AS izin_ret_orani,
+         AVG(CASE WHEN decided_at IS NOT NULL
+                  THEN TIMESTAMPDIFF(HOUR, requested_at, decided_at) END) AS izin_karar_saati
   FROM leave_requests
   GROUP BY employee_id, period_month
 ), gorev_degisim AS (
@@ -426,6 +431,8 @@ mesai AS (
   SELECT requester_id AS employee_id,
          DATE_FORMAT(created_at, '%Y-%m-01') AS period_month,
          COUNT(*) AS talep_sayisi,
+         SUM(first_response_at IS NOT NULL) AS answered_request_count,
+         SUM(resolved_at IS NULL) AS unresolved_request_count,
          AVG(first_response_at IS NULL) AS cevapsiz_orani,
          AVG(TIMESTAMPDIFF(MINUTE, created_at, first_response_at)) / 60 AS yanit_saati
   FROM employee_requests
@@ -451,12 +458,30 @@ mesai AS (
          AVG(feedback_type IN ('warning','criticism') AND visibility <> 'private') AS topluluk_onunde_olumsuz_orani
   FROM feedback_events
   GROUP BY employee_id, period_month
+), performance_ordered AS (
+  SELECT employee_id,
+         reviewed_at,
+         score,
+         LAG(score) OVER (
+           PARTITION BY employee_id
+           ORDER BY period_year, period_quarter
+         ) AS previous_score
+  FROM performance_reviews
+), performance AS (
+  SELECT employee_id,
+         DATE_FORMAT(reviewed_at, '%Y-%m-01') AS period_month,
+         score AS performance_score,
+         previous_score,
+         score - previous_score AS performance_score_change
+  FROM performance_ordered
 )
 SELECT l.employee_id,
        l.period_month,
        ROUND(COALESCE(m.ek_mesai, 0), 1) AS ek_mesai_saat,
        COALESCE(m.hafta_sonu, 0) AS hafta_sonu_gun,
        COALESCE(i.izin_talebi, 0) AS izin_talebi,
+       COALESCE(i.decided_leave_count, 0) AS decided_leave_count,
+       COALESCE(i.pending_leave_count, 0) AS pending_leave_count,
        ROUND(COALESCE(i.izin_ret_orani, 0), 3) AS izin_ret_orani,
        ROUND(COALESCE(i.izin_karar_saati, 0), 1) AS izin_karar_saati,
        COALESCE(g.gorev_sayisi, 0) AS gorev_sayisi,
@@ -467,12 +492,18 @@ SELECT l.employee_id,
        COALESCE(g.sure_kisaltma, 0) AS sure_kisaltma,
        COALESCE(g.oncelik_artirma, 0) AS oncelik_artirma,
        COALESCE(t.talep_sayisi, 0) AS talep_sayisi,
+       COALESCE(t.answered_request_count, 0) AS answered_request_count,
+       COALESCE(t.unresolved_request_count, 0) AS unresolved_request_count,
        ROUND(COALESCE(t.cevapsiz_orani, 0), 3) AS talep_cevapsiz_orani,
        ROUND(COALESCE(t.yanit_saati, 0), 1) AS talep_yanit_saati,
        ROUND(COALESCE(tp.erisim_kaybi_orani, 0), 3) AS toplanti_erisim_kaybi_orani,
        ROUND(COALESCE(tp.gec_davet_orani, 0), 3) AS gec_toplanti_daveti_orani,
        COALESCE(gb.geri_bildirim_sayisi, 0) AS geri_bildirim_sayisi,
        ROUND(COALESCE(gb.topluluk_onunde_olumsuz_orani, 0), 3) AS topluluk_onunde_olumsuz_orani,
+       IF(p.performance_score IS NULL, 0, 1) AS has_performance_review,
+       ROUND(COALESCE(p.performance_score, 0), 1) AS performance_score,
+       IF(p.previous_score IS NULL, 0, 1) AS has_performance_change,
+       ROUND(COALESCE(p.performance_score_change, 0), 1) AS performance_score_change,
        d.split,
        l.is_mobbing
 FROM simulation_labels l
@@ -483,6 +514,7 @@ LEFT JOIN gorev g ON g.employee_id = l.employee_id AND g.period_month = l.period
 LEFT JOIN talep t ON t.employee_id = l.employee_id AND t.period_month = l.period_month
 LEFT JOIN toplanti tp ON tp.employee_id = l.employee_id AND tp.period_month = l.period_month
 LEFT JOIN geri_bildirim gb ON gb.employee_id = l.employee_id AND gb.period_month = l.period_month
+LEFT JOIN performance p ON p.employee_id = l.employee_id AND p.period_month = l.period_month
 ORDER BY l.employee_id, l.period_month;
 
 -- ---------------------------------------------------------------------
@@ -563,4 +595,16 @@ UNION ALL
 SELECT 'Tamamlanmış görevde gerçek efor eksik veya diğer durumda dolu', COUNT(*)
 FROM tasks
 WHERE (status = 'done' AND actual_hours IS NULL)
-   OR (status <> 'done' AND actual_hours IS NOT NULL);
+   OR (status <> 'done' AND actual_hours IS NOT NULL)
+UNION ALL
+SELECT 'İşten ayrıldıktan sonraya teslim tarihi verilen görev', COUNT(*)
+FROM tasks t
+JOIN employees e ON e.employee_id = t.assigned_to
+WHERE e.termination_date IS NOT NULL
+  AND DATE(t.due_at) > e.termination_date
+UNION ALL
+SELECT 'İşten ayrıldıktan sonra tamamlanan görev', COUNT(*)
+FROM tasks t
+JOIN employees e ON e.employee_id = t.assigned_to
+WHERE e.termination_date IS NOT NULL
+  AND DATE(t.completed_at) > e.termination_date;
