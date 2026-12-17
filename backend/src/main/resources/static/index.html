@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mobbing Risk Analizi Sistemi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Sol Menü -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+            <path d="M14 3.5L22.5 7V13.2C22.5 18.6 18.9 22.8 14 24.5C9.1 22.8 5.5 18.6 5.5 13.2V7L14 3.5Z" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9.5 14.5H12L13.5 11L15.3 17L16.8 14.5H18.5" stroke="white" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Mobbing Risk</h1>
+          <span>Analiz &amp; İzleme Paneli</span>
+        </div>
+      </div>
+
+      <div class="nav-label">Modüller</div>
+      <nav class="nav" role="tablist" aria-label="Ana menü">
+        <button class="nav-item active" data-tab="dashboard" role="tab" aria-selected="true">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2.5" y="2.5" width="6" height="6" rx="1.5"/>
+              <rect x="11.5" y="2.5" width="6" height="6" rx="1.5"/>
+              <rect x="2.5" y="11.5" width="6" height="6" rx="1.5"/>
+              <rect x="11.5" y="11.5" width="6" height="6" rx="1.5"/>
+            </svg>
+          </span>
+          <span>Genel Bakış</span>
+        </button>
+
+        <button class="nav-item" data-tab="employees" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="7.5" cy="6.5" r="2.8"/>
+              <path d="M2.5 16.5C2.5 13.7 4.7 11.7 7.5 11.7C10.3 11.7 12.5 13.7 12.5 16.5"/>
+              <circle cx="14" cy="7.5" r="2"/>
+              <path d="M13 12C15.5 12 17.5 13.5 17.5 16"/>
+            </svg>
+          </span>
+          <span>Çalışan-Ay Analizi</span>
+        </button>
+
+        <button class="nav-item" data-tab="manual" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5H9M13 5H17M11 3V7"/>
+              <path d="M3 10H6M10 10H17M8 8V12"/>
+              <path d="M3 15H12M16 15H17M14 13V17"/>
+            </svg>
+          </span>
+          <span>Manuel Simülatör</span>
+        </button>
+
+        <button class="nav-item" data-tab="records" role="tab" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="10" cy="4.8" rx="6.5" ry="2.3"/>
+              <path d="M3.5 4.8V10C3.5 11.3 6.4 12.3 10 12.3C13.6 12.3 16.5 11.3 16.5 10V4.8"/>
+              <path d="M3.5 10V15.2C3.5 16.5 6.4 17.5 10 17.5C13.6 17.5 16.5 16.5 16.5 15.2V10"/>
+            </svg>
+          </span>
+          <span>Kayıt Yönetimi</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="threshold-box">
+          <div class="threshold-top">
+            <span class="threshold-title">Model Karar Eşiği</span>
+            <span class="threshold-badge">LR</span>
+          </div>
+          <div class="threshold-val">≥ 29.43 <span>/ 100</span></div>
+          <div class="threshold-bar" aria-hidden="true">
+            <span class="threshold-bar-fill"></span>
+            <span class="threshold-bar-pin"></span>
+          </div>
+          <div class="threshold-sub">Logistic Regression · 27 özellik</div>
+        </div>
+
+        <button id="btn-toggle-demo" class="btn btn-sidebar full-width">
+          <span class="btn-dot"></span>
+          <span id="btn-toggle-demo-label">Demo Modunu Aç</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Ana İçerik -->
+    <main class="main">
+      <!-- Üst Çubuk -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-eyebrow">Kurumsal Risk İzleme &amp; Karar Destek</div>
+          <h2 id="page-title">Genel Bakış</h2>
+          <p id="page-subtitle" class="muted small">Sistem sağlığı ve kaydedilmiş risk değerlendirmeleri</p>
+        </div>
+
+        <div class="health-strip" aria-label="Servis durumu">
+          <span id="health-backend" class="pill pill-neutral"><i class="status-dot"></i>Backend: —</span>
+          <span id="health-database" class="pill pill-neutral"><i class="status-dot"></i>MySQL: —</span>
+          <span id="health-model" class="pill pill-neutral"><i class="status-dot"></i>Model: —</span>
+          <button id="btn-refresh-health" class="btn btn-soft btn-sm" title="Servis durumunu yenile">
+            <span class="spin-icon">↻</span> Yenile
+          </button>
+        </div>
+      </header>
+
+      <!-- Bildirim Bannerları -->
+      <div id="demo-banner" class="banner banner-amber hidden">
+        <div class="banner-body">
+          <span class="banner-chip">DEMO</span>
+          <span>Backend bağlantısı olmadan arayüz önizlemesi için örnek veriler gösteriliyor. Canlı veritabanına bağlanmak için sağdaki butonu kullanın.</span>
+        </div>
+        <button id="btn-exit-demo" class="btn btn-sm btn-outline">Canlıya Dön</button>
+      </div>
+
+      <div id="offline-banner" class="banner banner-rose hidden">
+        <div class="banner-body">
+          <span class="banner-chip">BAĞLANTI YOK</span>
+          <span><code>/api</code> uçlarına erişilemiyor (Spring Boot, MySQL veya model servisi kapalı olabilir). Tasarımı hemen incelemek için demo verisiyle önizleyebilirsiniz.</span>
+        </div>
+        <button id="btn-enter-demo-inline" class="btn btn-sm btn-primary">Demo Verisiyle Önizle</button>
+      </div>
+
+      <!-- 1. SEKME: GENEL BAKIŞ -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="kpi-grid">
+          <article class="card kpi-card kpi-indigo anim-in" style="--d:0">
+            <div class="kpi-top">
+              <span class="kpi-label">Listelenen Çalışan-Ay</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="14" height="13" rx="2"/>
+                  <path d="M7 2.5V5.5M13 2.5V5.5M3 8.5H17"/>
+                </svg>
+              </span>
+            </div>
+            <strong id="kpi-total-months" class="kpi-num">0</strong>
+            <span class="kpi-foot">Aktif dönem gözlemleri</span>
+          </article>
+
+          <article class="card kpi-card kpi-cyan anim-in" style="--d:1">
+            <div class="kpi-top">
+              <span class="kpi-label">Puanlanmış Kayıt</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 14L8 10L11 12.5L16 6.5"/>
+                  <circle cx="16" cy="6.5" r="1.5" fill="currentColor" stroke="none"/>
+                  <path d="M3 16.5H17"/>
+                </svg>
+              </span>
+            </div>
+            <strong id="kpi-scored" class="kpi-num">0</strong>
+            <span class="kpi-foot">risk_assessments tablosu</span>
+          </article>
+
+          <article class="card kpi-card kpi-rose anim-in" style="--d:2">
+            <div class="kpi-top">
+              <span class="kpi-label">Yüksek Risk (≥ 29.43)</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 3L17.5 16.2H2.5L10 3Z"/>
+                  <path d="M10 8V11.8M10 14.1H10.01"/>
+                </svg>
+              </span>
+            </div>
+            <strong id="kpi-high" class="kpi-num">0</strong>
+            <span class="kpi-foot">İnsan incelemesi önerilir</span>
+          </article>
+
+          <article class="card kpi-card kpi-emerald anim-in" style="--d:3">
+            <div class="kpi-top">
+              <span class="kpi-label">Düşük Risk (&lt; 29.43)</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="10" cy="10" r="7"/>
+                  <path d="M7 10.2L9.1 12.3L13.3 7.8"/>
+                </svg>
+              </span>
+            </div>
+            <strong id="kpi-low" class="kpi-num">0</strong>
+            <span class="kpi-foot">Normal davranış aralığı</span>
+          </article>
+        </div>
+
+        <div class="chart-grid">
+          <article class="card anim-in" style="--d:4">
+            <div class="card-header">
+              <div>
+                <h3>Risk Seviyesi Dağılımı</h3>
+                <span class="muted tiny">Puanlanan çalışan-ayların oranı</span>
+              </div>
+              <span class="tag-chip tag-violet">Canlı Özet</span>
+            </div>
+            <div class="chart-wrap doughnut-wrap">
+              <canvas id="chart-risk-dist"></canvas>
+              <div class="doughnut-center" aria-hidden="true">
+                <strong id="donut-total">0</strong>
+                <span>kayıt</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card anim-in" style="--d:5">
+            <div class="card-header">
+              <div>
+                <h3>En Yüksek Risk Skorları (İlk 10)</h3>
+                <span class="muted tiny">0–100 ölçeği · Kesik çizgi: karar eşiği (29.43)</span>
+              </div>
+              <span class="tag-chip tag-rose">Öncelik Sırası</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chart-top-scores"></canvas>
+            </div>
+          </article>
+        </div>
+
+        <article class="card anim-in" style="--d:6">
+          <div class="card-header">
+            <div>
+              <h3>Kaydedilmiş Risk Değerlendirmeleri</h3>
+              <span class="muted tiny">Model tarafından hesaplanıp veritabanına yazılan skorlar</span>
+            </div>
+            <button id="btn-dash-refresh" class="btn btn-outline btn-sm">↻ Tabloyu Yenile</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kayıt ID</th>
+                  <th>Çalışan ID</th>
+                  <th>Dönem (Ay)</th>
+                  <th>Risk Skoru</th>
+                  <th>Seviye</th>
+                  <th>Oluşturulma</th>
+                  <th class="col-right">İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-assessments-body">
+                <tr><td colspan="7" class="empty-cell">Henüz veri yüklenmedi.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="footnote">
+            <strong>Not:</strong> Risk skorları kesin bir yargı değil, insan incelemesine yönelik bir erken uyarı göstergesidir.
+            Veritabanındaki <code>llm_report</code> sütunu sonraki aşamadaki LLM rapor entegrasyonu için ayrılmıştır.
+          </p>
+        </article>
+      </section>
+
+      <!-- 2. SEKME: ÇALIŞAN-AY ANALİZİ -->
+      <section id="tab-employees" class="tab-panel">
+        <article class="card anim-in" style="--d:0">
+          <div class="filter-bar">
+            <div class="field">
+              <label for="filter-emp-id">Çalışan ID</label>
+              <input id="filter-emp-id" type="number" min="1" placeholder="Örn: 33" />
+            </div>
+            <div class="field">
+              <label for="filter-emp-month">Dönem (Ay)</label>
+              <input id="filter-emp-month" type="month" value="2025-03" />
+            </div>
+            <div class="field">
+              <label for="filter-emp-limit">Sayfa Boyutu</label>
+              <select id="filter-emp-limit">
+                <option value="25">25</option>
+                <option value="50" selected>50</option>
+                <option value="100">100</option>
+                <option value="200">200</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button id="btn-emp-search" class="btn btn-primary">Filtrele</button>
+              <button id="btn-emp-clear" class="btn btn-outline">Temizle</button>
+            </div>
+          </div>
+
+          <div class="risk-filter-row" role="group" aria-label="Risk seviyesine göre süz">
+            <span class="muted tiny">Hızlı süz:</span>
+            <button class="filter-chip active" data-risk-filter="all">Tümü</button>
+            <button class="filter-chip chip-rose" data-risk-filter="high">Yüksek Risk</button>
+            <button class="filter-chip chip-emerald" data-risk-filter="low">Düşük Risk</button>
+            <button class="filter-chip" data-risk-filter="none">Skor Yok</button>
+          </div>
+        </article>
+
+        <article class="card anim-in" style="--d:1">
+          <div class="card-header">
+            <div>
+              <h3>Operasyonel Çalışan-Ay Gözlemleri</h3>
+              <span class="muted tiny">Satırdaki "Detay / Analiz" butonuyla 27 davranışı görüntüleyin</span>
+            </div>
+            <div class="pagination">
+              <button id="btn-emp-prev" class="btn btn-outline btn-sm">← Önceki</button>
+              <span id="emp-page-info" class="page-badge">Sayfa 1</span>
+              <button id="btn-emp-next" class="btn btn-outline btn-sm">Sonraki →</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Çalışan ID</th>
+                  <th>Ad Soyad</th>
+                  <th>Dönem</th>
+                  <th>Risk Skoru</th>
+                  <th>Durum / Seviye</th>
+                  <th class="col-right">İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="employees-table-body">
+                <tr><td colspan="6" class="empty-cell">Yükleniyor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- 3. SEKME: MANUEL RİSK SİMÜLATÖRÜ -->
+      <section id="tab-manual" class="tab-panel">
+        <article class="card anim-in" style="--d:0">
+          <div class="card-header">
+            <div>
+              <h3 id="manual-form-title">Yeni Manuel Risk Simülasyonu</h3>
+              <span class="muted tiny">Aylık özet verilerini girerek anlık risk skoru simüle edin</span>
+            </div>
+            <div class="preset-bar">
+              <button id="btn-preset-low" type="button" class="btn btn-soft btn-sm">Normal Örnek</button>
+              <button id="btn-preset-high" type="button" class="btn btn-rose-soft btn-sm">Yüksek Risk Örneği</button>
+              <button id="btn-manual-cancel-edit" type="button" class="btn btn-ghost btn-sm hidden">Düzenlemeyi İptal Et</button>
+            </div>
+          </div>
+
+          <form id="manual-form" class="manual-form">
+            <input type="hidden" id="manual-editing-id" value="" />
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="manual-employee-id">Çalışan ID *</label>
+                <input id="manual-employee-id" type="number" min="1" required value="33" />
+              </div>
+              <div class="field">
+                <label for="manual-period-month">Dönem (Ay) *</label>
+                <input id="manual-period-month" type="month" required value="2025-03" />
+              </div>
+            </div>
+
+            <!-- Dengeli 3 Sütunlu Gruplar (boşluk bırakmadan hizalı) -->
+            <div class="form-columns">
+              <div class="form-col">
+                <fieldset class="group-box accent-indigo">
+                  <legend>Mesai ve Devam</legend>
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="m-overtime">Ek Mesai (saat)</label>
+                      <input id="m-overtime" type="number" min="0" step="0.1" value="8" />
+                    </div>
+                    <div class="field">
+                      <label for="m-weekend">Hafta Sonu (0–10)</label>
+                      <input id="m-weekend" type="number" min="0" max="10" value="1" />
+                    </div>
+                  </div>
+                </fieldset>
+
+                <fieldset class="group-box accent-cyan">
+                  <legend>İzin Süreçleri</legend>
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="m-leave-req">Başvuru</label>
+                      <input id="m-leave-req" type="number" min="0" value="0" />
+                    </div>
+                    <div class="field">
+                      <label for="m-leave-dec">Karar Verilen</label>
+                      <input id="m-leave-dec" type="number" min="0" value="0" />
+                    </div>
+                  </div>
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="m-leave-rej">Reddedilen</label>
+                      <input id="m-leave-rej" type="number" min="0" value="0" />
+                    </div>
+                    <div class="field">
+                      <label for="m-leave-hours">Ort. Karar (saat)*</label>
+                      <input id="m-leave-hours" type="number" min="0" step="0.1" placeholder="Karar > 0 ise" />
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+
+              <div class="form-col">
+                <fieldset class="group-box accent-violet">
+                  <legend>Görev Yükü ve Baskı</legend>
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="m-task-total">Toplam Görev</label>
+                      <input id="m-task-total" type="number" min="0" value="12" />
+                    </div>
+                    <div class="field">
+                      <label for="m-task-after">Mesai Dışı</label>
+                      <input id="m-task-after" type="number" min="0" value="2" />
+                    </div>
+                  </div>
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="m-task-short">Dar Süreli (≤24s)</label>
+                      <input id="m-task-short" type="number" min="0" value="3" />
+                    </div>
+                    <div class="field">
+                      <label for="m-task-comp">Tamamlanan</label>
+                      <input id="m-task-comp" type="number" min="0" value="0" />
+                    </div>
+                  </div>
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="m-task-late">Geciken</label>
+                      <input id="m-task-late" type="number" min="0" value="0" />
+                    </div>
+                    <div class="field">
+                      <label for="m-task-effort">Efor Oranı*</label>
+                      <input id="m-task-effort" type="number" min="0" step="0.01" placeholder="Biten > 0 ise" />
+                    </div>
+                  </div>
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="m-task-shorten">Süre Kısaltma</label>
+                      <input id="m-task-shorten" type="number" min="0" value="0" />
+                    </div>
+                    <div class="field">
+                      <label for="m-task-prio">Öncelik Artışı</label>
+                      <input id="m-task-prio" type="number" min="0" value="0" />
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+
+              <div class="form-col">
+                <fieldset class="group-box accent-amber">
+                  <legend>İç Talepler</legend>
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="m-req-total">Toplam Talep</label>
+                      <input id="m-req-total" type="number" min="0" value="4" />
+                    </div>
+                    <div class="field">
+                      <label for="m-req-ans">Yanıtlanan</label>
+                      <input id="m-req-ans" type="number" min="0" value="1" />
+                    </div>
+                  </div>
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="m-req-unres">Sonuçlanmamış</label>
+                      <input id="m-req-unres" type="number" min="0" value="3" />
+                    </div>
+                    <div class="field">
+                      <label for="m-req-hours">Ort. Yanıt (saat)*</label>
+                      <input id="m-req-hours" type="number" min="0" step="0.1" value="6" />
+                    </div>
+                  </div>
+                </fieldset>
+
+                <fieldset class="group-box accent-rose">
+                  <legend>Toplantı Katılımı</legend>
+                  <div class="field">
+                    <label for="m-meet-exp">Beklenen Ekip Toplantısı</label>
+                    <input id="m-meet-exp" type="number" min="0" value="0" />
+                  </div>
+                  <div class="field-pair">
+                    <div class="field">
+                      <label for="m-meet-loss">Dışlanma / Çıkarılma</label>
+                      <input id="m-meet-loss" type="number" min="0" value="0" />
+                    </div>
+                    <div class="field">
+                      <label for="m-meet-late">Geç Davet (&lt;6s)</label>
+                      <input id="m-meet-late" type="number" min="0" value="0" />
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+            </div>
+
+            <fieldset class="group-box group-box-wide accent-emerald">
+              <legend>Geri Bildirim ve Performans</legend>
+              <div class="wide-group-row">
+                <div class="field">
+                  <label for="m-fb-total">Toplam Geri Bildirim</label>
+                  <input id="m-fb-total" type="number" min="0" value="0" />
+                </div>
+                <div class="field">
+                  <label for="m-fb-neg">Topluluk Önü Olumsuz</label>
+                  <input id="m-fb-neg" type="number" min="0" value="0" />
+                </div>
+                <label class="checkbox-line">
+                  <input id="m-has-perf" type="checkbox" />
+                  Bu ayda performans değerlendirmesi var
+                </label>
+                <div id="perf-fields" class="perf-inline hidden">
+                  <div class="field">
+                    <label for="m-perf-score">Puan (1–5)</label>
+                    <input id="m-perf-score" type="number" min="1" max="5" step="0.1" />
+                  </div>
+                  <div class="field">
+                    <label for="m-perf-prev">Önceki Puan (1–5)</label>
+                    <input id="m-perf-prev" type="number" min="1" max="5" step="0.1" />
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="form-footer">
+              <span class="muted tiny">* İşaretli ortalama alanları ilgili adet 0'dan büyükse zorunludur.</span>
+              <button id="btn-manual-submit" type="submit" class="btn btn-primary btn-glow">Kaydet ve Puanla</button>
+            </div>
+          </form>
+
+          <div id="manual-result-box" class="result-box hidden"></div>
+        </article>
+
+        <article class="card anim-in" style="--d:1">
+          <div class="card-header">
+            <div>
+              <h3>Kaydedilmiş Manuel Analizler</h3>
+              <span class="muted tiny">manual_risk_assessments tablosu</span>
+            </div>
+            <div class="inline-controls">
+              <input id="manual-list-emp" type="number" min="1" placeholder="Çalışan ID" class="input-sm" />
+              <button id="btn-manual-list-refresh" class="btn btn-outline btn-sm">Yenile</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Çalışan</th>
+                  <th>Dönem</th>
+                  <th>Skor</th>
+                  <th>Seviye</th>
+                  <th>Durum</th>
+                  <th>Güncelleme</th>
+                  <th class="col-right">İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="manual-list-body">
+                <tr><td colspan="8" class="empty-cell">Henüz manuel kayıt yüklenmedi.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- 4. SEKME: KAYIT YÖNETİMİ (CRUD) -->
+      <section id="tab-records" class="tab-panel">
+        <article class="card anim-in" style="--d:0">
+          <div class="filter-bar">
+            <div class="field" style="min-width: 260px;">
+              <label for="rec-resource">Veritabanı Tablosu</label>
+              <select id="rec-resource"></select>
+            </div>
+            <div class="field">
+              <label for="rec-limit">Adet</label>
+              <select id="rec-limit">
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button id="btn-rec-load" class="btn btn-outline">Listele</button>
+              <button id="btn-rec-new" class="btn btn-primary btn-glow">+ Yeni Kayıt</button>
+            </div>
+          </div>
+          <p class="footnote">
+            Kayıt ekleme, güncelleme ve silme işlemleri etkilenen çalışan-ay dönemlerinin risk skorlarını otomatik yeniden hesaplar.
+            <code>employees</code> tablosunda silme işlemi geçmişi koruyarak <code>termination_date</code> alanını doldurur.
+          </p>
+        </article>
+
+        <div id="rec-mutation-result" class="card hidden"></div>
+
+        <article class="card anim-in" style="--d:1">
+          <div class="card-header">
+            <div>
+              <h3 id="rec-table-title">Tablo Kayıtları</h3>
+              <span class="muted tiny">MySQL operasyonel kayıt listesi</span>
+            </div>
+            <div class="pagination">
+              <button id="btn-rec-prev" class="btn btn-outline btn-sm">← Önceki</button>
+              <span id="rec-page-info" class="page-badge">Sayfa 1</span>
+              <button id="btn-rec-next" class="btn btn-outline btn-sm">Sonraki →</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead id="rec-table-head"></thead>
+              <tbody id="rec-table-body">
+                <tr><td class="empty-cell">Yükleniyor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Çalışan-Ay Detay Modalı -->
+  <div id="detail-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">Çalışan-Ay Detayı</span>
+          <h3 id="modal-title">Çalışan Detayı</h3>
+          <p id="modal-subtitle" class="muted small"></p>
+        </div>
+        <button id="modal-close" class="btn btn-ghost btn-sm" aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="score-hero">
+          <div>
+            <div class="muted small">Hesaplanan Risk Skoru</div>
+            <div class="score-line">
+              <strong id="modal-score-value">—</strong>
+              <span id="modal-score-level" class="pill pill-neutral">Skor Yok</span>
+            </div>
+            <div id="modal-score-meta" class="muted tiny"></div>
+          </div>
+          <button id="btn-run-analysis" class="btn btn-primary btn-glow">Analizi Çalıştır / Yenile</button>
+        </div>
+
+        <div class="threshold-meter">
+          <div class="meter-track">
+            <div id="modal-score-bar" class="meter-fill" style="width: 0%"></div>
+            <div class="meter-threshold" style="left: 29.43%" title="Karar eşiği: 29.43"></div>
+          </div>
+          <div class="meter-labels tiny muted">
+            <span>0</span>
+            <span class="meter-lbl-th" style="left: 29.43%">Eşik: 29.43</span>
+            <span class="meter-lbl-pos" style="left: 50%">50</span>
+            <span class="meter-lbl-pos" style="left: 75%">75</span>
+            <span>100</span>
+          </div>
+        </div>
+
+        <div id="modal-status-msg" class="inline-msg hidden"></div>
+
+        <div class="card-sub">
+          <h4>Öne Çıkan Oran Göstergeleri (%0 – %100)</h4>
+          <div class="chart-wrap chart-wrap-sm">
+            <canvas id="chart-feature-bars"></canvas>
+          </div>
+        </div>
+
+        <div class="card-sub">
+          <h4>27 Operasyonel Özellik Özeti</h4>
+          <div id="modal-features-container" class="features-grid"></div>
+        </div>
+
+        <div class="llm-placeholder">
+          <strong>LLM Değerlendirme Raporu</strong>
+          <p>Veritabanındaki <code>risk_assessments.llm_report</code> sütunu bu alan için hazırdır; LLM servisi entegre edildiğinde açıklayıcı özet burada görüntülenecektir.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kayıt Oluştur / Düzenle Modalı -->
+  <div id="rec-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">Veritabanı İşlemi</span>
+          <h3 id="rec-modal-title">Kayıt İşlemi</h3>
+        </div>
+        <button id="rec-modal-close" class="btn btn-ghost btn-sm" aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="rec-modal-hint" class="muted small" style="margin-bottom:10px;"></p>
+        <textarea id="rec-json-input" rows="12" class="code-input" spellcheck="false"></textarea>
+        <div id="rec-modal-error" class="inline-msg error hidden"></div>
+        <div class="modal-actions">
+          <button id="btn-rec-save" class="btn btn-primary btn-glow">Kaydet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
